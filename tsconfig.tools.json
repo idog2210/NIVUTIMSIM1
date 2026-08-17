@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "// strict": "כבוי במכוון: קובצי הכלים נכתבים ב־JS רגיל בלי JSDoc, והערך של הבדיקה כאן הוא איתור טעויות בשמות API ובגישה לשדות שאינם קיימים — לא אכיפת טיפוסים מלאה.",
+  "// למה": "electron/main.cjs ו־scripts/*.mjs לא נכללו בשום פרויקט TypeScript ולכן לא עברו שום בדיקה סטטית — טעות כתיב בשם API של Electron הייתה מתגלה רק בהרצה של ה־EXE הארוז.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["electron/**/*.cjs", "scripts/**/*.mjs"]
+}

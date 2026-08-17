@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "id": "broken-fixture",
+  "name": "גזרה פגומה — בדיקת ולידציה",
+  "biome": "mountain",
+  "bounds": {
+    "minX": -1500,
+    "maxX": 1500,
+    "minZ": -1500,
+    "maxZ": 1500,
+    "minElevation": -95,
+    "maxElevation": 155
+  },
+  "north": {
+    "worldVector": [
+      0,
+      0,
+      -1
+    ],
+    "magneticDeclinationDegrees": 61
+  },
+  "heightField": {
+    "type": "procedural",
+    "seed": 20260813,
+    "profile": {
+      "id": "mediterranean-hills",
+      "label": "גבעות ים־תיכוניות",
+      "seed": 20260813,
+      "baseOffset": 0,
+      "domeDropMeters": 58,
+      "rolling": {
+        "amplitudeX": 26,
+        "wavelengthX": 2100,
+        "amplitudeZ": 21,
+        "wavelengthZ": 1850
+      },
+      "macro": {
+        "amplitude": 82,
+        "frequency": 0.00072
+      },
+      "erosion": {
+        "amplitude": 13,
+        "frequency": 0.0019
+      },
+      "ridge": {
+        "amplitude": 17,
+        "frequency": 0.0019,
+        "warpFrequency": 0.00042,
+        "warpStrength": 2.1,
+        "octaves": 3
+      },
+      "detail": {
+        "amplitude": 1.7,
+        "frequency": 0.0125
+      },
+      "peaks": [
+        {
+          "x": 360,
+          "z": 276,
+          "spread": 300,
+          "height": 74
+        },
+        {
+          "x": -690,
+          "z": -375,
+          "spread": 235,
+          "height": 58
+        },
+        {
+          "x": 940,
+          "z": -820,
+          "spread": 190,
+          "height": 46
+        },
+        {
+          "x": -1010,
+          "z": 720,
+          "spread": 205,
+          "height": 41
+        }
+      ],
+      "saddles": [
+        {
+          "from": 0,
+          "to": 1,
+          "amplitude": 26,
+          "alongSpread": 330,
+          "acrossSpread": 215
+        }
+      ],
+      "cliff": {
+        "amplitude": 19,
+        "threshold": 0.6,
+        "span": 0.105,
+        "frequency": 0.0031
+      },
+      "hydrology": {
+        "headDepth": 0.9,
+        "mouthDepth": 22,
+        "headHalfWidth": 6,
+        "mouthHalfWidth": 44,
+        "minGradient": 0.012
+      },
+      "vegetation": {
+        "forestFrequency": 0.0027,
+        "treeLineLow": 0.46,
+        "treeLineHigh": 0.54,
+        "treeDensity": 1,
+        "groundCoverDensity": 1,
+        "rockDensity": 1,
+        "treeLineMeters": 150
+      },
+      "heightRange": [
+        -95,
+        155
+      ],
+      "typicalVisibilityKm": 8
+    }
+  },
+  "spawn": {
+    "x": 99999,
+    "z": -350,
+    "heading": 38
+  },
+  "goal": {
+    "x": -1250,
+    "z": 650,
+    "successRadiusMeters": 0
+  },
+  "impassableZones": [
+    {
+      "id": "bad",
+      "label": "פוליגון פגום",
+      "polygon": [
+        {
+          "x": 0,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "z": 10
+        }
+      ]
+    }
+  ],
+  "hostileZones": [],
+  "landmarks": [
+    {
+      "id": "summit-pylon",
+      "x": 390,
+      "z": 210,
+      "mapSymbol": "pylon",
+      "recognitionRangeMeters": 1400
+    },
+    {
+      "id": "signal-mast",
+      "x": -30,
+      "z": 150,
+      "mapSymbol": "mast",
+      "recognitionRangeMeters": 1800
+    },
+    {
+      "id": "ridge-water-tower",
+      "x": -750,
+      "z": -360,
+      "mapSymbol": "water-tower",
+      "recognitionRangeMeters": 1200
+    },
+    {
+      "id": "south-lookout",
+      "x": 300,
+      "z": -240,
+      "mapSymbol": "lookout",
+      "recognitionRangeMeters": 1100
+    },
+    {
+      "id": "north-lookout",
+      "x": 330,
+      "z": 1020,
+      "mapSymbol": "lookout",
+      "recognitionRangeMeters": 1100
+    },
+    {
+      "id": "southwest-lookout",
+      "x": -1080,
+      "z": -1080,
+      "mapSymbol": "lookout",
+      "recognitionRangeMeters": 1100
+    },
+    {
+      "id": "west-kiln-chimney",
+      "x": 120,
+      "z": -1350,
+      "mapSymbol": "chimney",
+      "recognitionRangeMeters": 1100
+    },
+    {
+      "id": "north-silo",
+      "x": 30,
+      "z": 1200,
+      "mapSymbol": "silo",
+      "recognitionRangeMeters": 1100
+    },
+    {
+      "id": "south-pylon",
+      "x": 510,
+      "z": -1110,
+      "mapSymbol": "pylon",
+      "recognitionRangeMeters": 1300
+    },
+    {
+      "id": "stone-tower",
+      "x": -1250,
+      "z": 650,
+      "mapSymbol": "tower",
+      "recognitionRangeMeters": 1200
+    },
+    {
+      "id": "east-tower",
+      "x": 810,
+      "z": 900,
+      "mapSymbol": "tower",
+      "recognitionRangeMeters": 1200
+    },
+    {
+      "id": "spur-ruin",
+      "x": -480,
+      "z": -60,
+      "mapSymbol": "ruin",
+      "recognitionRangeMeters": 800
+    },
+    {
+      "id": "west-ruin",
+      "x": -1200,
+      "z": 30,
+      "mapSymbol": "ruin",
+      "recognitionRangeMeters": 500
+    },
+    {
+      "id": "basin-cistern",
+      "x": -1170,
+      "z": 1050,
+      "mapSymbol": "cistern",
+      "recognitionRangeMeters": 500
+    },
+    {
+      "id": "west-cairn",
+      "x": -930,
+      "z": 540,
+      "mapSymbol": "cairn",
+      "recognitionRangeMeters": 450
+    },
+    {
+      "id": "far-cairn",
+      "x": -1140,
+      "z": 1320,
+      "mapSymbol": "cairn",
+      "recognitionRangeMeters": 450
+    },
+    {
+      "id": "north-cairn",
+      "x": -800,
+      "z": 0,
+      "mapSymbol": "cairn",
+      "recognitionRangeMeters": 450
+    },
+    {
+      "id": "survey-pillar",
+      "x": -400,
+      "z": -350,
+      "mapSymbol": "pillar",
+      "recognitionRangeMeters": 90
+    },
+    {
+      "id": "open-marker-post",
+      "x": -750,
+      "z": -150,
+      "mapSymbol": "post",
+      "recognitionRangeMeters": 300
+    }
+  ],
+  "recognitionPoints": [],
+  "mapLayers": {
+    "contourIntervalMeters": 10
+  },
+  "sourceRef": null
+}

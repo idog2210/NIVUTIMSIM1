@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_INPUT, createPlayerState, stepPlayer, type PlayerOptions, type PlayerState } from './PlayerController';
+import { constantSlopeProbe, worldProbe } from './worldProbe';
+import {
+  FIXED_TIMESTEP_SECONDS,
+  MAX_APPROACH_SLOPE_DEGREES,
+  MAX_LOCAL_SLOPE_DEGREES,
+} from '../movement.config';
+import { FATIGUE_FULL_EFFORT_METERS, fatigueSpeedFactor, fatigueStepPenalty } from '../fatigue';
+import { MissionEventTracker } from './MissionEvents';
+import { PathRecorder } from './PathRecorder';
+import { StepLoop } from './StepLoop';
+import { academyMissions } from '../../content/missions';
+import type { MissionConfig } from '../../types';
+
+const OPTIONS: PlayerOptions = {
+  movementLocked: false,
+  bodyLookSplit: false,
+  stepsPer100m: 138,
+  turnRateDegPerSecond: 90,
+  loadKg: 0,
+};
+
+const WALK = { ...EMPTY_INPUT, forward: 1 };
+
+function run(seconds: number, options: PlayerOptions, input = WALK, probe = worldProbe, start = { x: 0, z: 0 }) {
+  let state: PlayerState = createPlayerState(start, 90);
+  const steps = Math.round(seconds / FIXED_TIMESTEP_SECONDS);
+  for (let index = 0; index < steps; index += 1) {
+    state = stepPlayer(state, input, FIXED_TIMESTEP_SECONDS, probe, options);
+  }
+  return state;
+}
+
+/**
+ * מדרון בשיפוע קבוע עם מהירות קבועה.
+ *
+ * `constantSlopeProbe` משתמש ב־Tobler, שבשיפוע 45° מחזיר 0.04 מ׳/שנייה — פחות
+ * מסף התזוזה של הפריים, ולכן החניך פשוט לא זז ולעולם לא מגיע לשער החסימה. כאן
+ * המהירות מנוטרלת בכוונה כדי שהבדיקה תמדוד את **השער** ולא את פונקציית המהירות.
+ */
+function gateProbe(gradePercent: number) {
+  return { ...constantSlopeProbe(gradePercent), speedForGrade: () => 1.4 };
+}
+
+describe('חסימת מדרון', () => {
+  it('מדרון תלול מהסף חוסם את התנועה', () => {
+    // 100% שיפוע = 45°, מעל שני הספים.
+    const blocked = run(6, OPTIONS, WALK, gateProbe(100));
+    expect(blocked.slopeBlocked).toBe(true);
+    expect(blocked.distanceWalked).toBeLessThan(1);
+    expect(blocked.blockedAttempts).toBeGreaterThan(0);
+  });
+
+  it('מדרון מתון אינו חוסם', () => {
+    const free = run(6, OPTIONS, WALK, gateProbe(10));
+    expect(free.slopeBlocked).toBe(false);
+    expect(free.distanceWalked).toBeGreaterThan(5);
+  });
+
+  it('הספים 35°/38° — סף שיש לו משמעות בפועל', () => {
+    /*
+     * ⚠️ הבדיקה נועלת את הערך הקיים בלבד; הוא **אינו** ערך הוראה מאומת.
+     * הורד מ־39°/43°: על התבליט הקודם רק 0.02% מהשטח חצה 39° ואף נקודה לא חצתה
+     * 43°, ולכן דגל `slopeBlocked` היה קוד מת. בסף 35° נמדדו 4.6% מהגזרה כבלתי
+     * עבירים, ולראשונה יש מחיר לתכנון ציר.
+     */
+    expect(MAX_APPROACH_SLOPE_DEGREES).toBe(35);
+    expect(MAX_LOCAL_SLOPE_DEGREES).toBe(38);
+  });
+});
+
+describe('אי־תלות בקצב פריימים', () => {
+  /**
+   * זו ההבטחה שהצעד הקבוע קיים בשבילה: **אותה סדרת קלט על אותו זמן קיר מייצרת
+   * אותו מסלול** גם ב־30 פריימים לשנייה וגם ב־144. הבדיקה מריצה את StepLoop
+   * עצמו — הבדיקה על stepPlayer עם delta גדול הייתה בודקת משהו אחר לגמרי.
+   */
+  const drive = (frameDelta: number, frames: number) => {
+    const loop = new StepLoop();
+    const recorder = new PathRecorder({ x: 0, z: 0 }, 90, 0);
+    const events = new MissionEventTracker(
+      academyMissions.find((mission) => mission.id === 'terrain-match-leg') as MissionConfig,
+      () => {},
+    );
+    let state: PlayerState = createPlayerState({ x: 0, z: 0 }, 90);
+    for (let index = 0; index < frames; index += 1) {
+      state = loop.advance(frameDelta, state, WALK, constantSlopeProbe(0), OPTIONS, recorder, events);
+    }
+    return state;
+  };
+
+  it('30 מול 144 פריימים לשנייה — פער ≤1% על 4 שניות', () => {
+    const slow = drive(1 / 30, 120);
+    const fast = drive(1 / 144, 576);
+    const difference = Math.abs(slow.distanceWalked - fast.distanceWalked);
+    expect(slow.distanceWalked).toBeGreaterThan(4);
+    expect(difference / slow.distanceWalked).toBeLessThan(0.01);
+  });
+});
+
+describe('מונה הצעדים', () => {
+  it('נצבר קדימה בלבד', () => {
+    const backward = run(4, OPTIONS, { ...EMPTY_INPUT, forward: -1 }, constantSlopeProbe(0));
+    expect(backward.distanceWalked).toBeGreaterThan(1);
+    expect(backward.steps).toBe(0);
+  });
+});
+
+describe('מודל העייפות', () => {
+  it('הליכה ללא עומס כמעט אינה מייצרת עייפות', () => {
+    const state = run(20, OPTIONS, WALK, constantSlopeProbe(0));
+    expect(state.fatigue).toBeLessThan(0.01);
+  });
+
+  it('עומס מכפיל את המאמץ לכל מטר', () => {
+    const light = run(20, OPTIONS, WALK, constantSlopeProbe(0));
+    const heavy = run(20, { ...OPTIONS, loadKg: 25 }, WALK, constantSlopeProbe(0));
+    // אותו מרחק בערך, אבל מאמץ כפול — זו בדיוק ההגדרה של מקדם העומס.
+    expect(heavy.effortMeters / Math.max(0.001, light.effortMeters)).toBeGreaterThan(1.8);
+  });
+
+  it('עייפות מלאה מורידה את המהירות ב־25% ומאריכה את מונה הצעדים ב־12%', () => {
+    expect(fatigueSpeedFactor(1)).toBeCloseTo(0.75, 6);
+    expect(fatigueStepPenalty(1)).toBeCloseTo(1.12, 6);
+    expect(fatigueSpeedFactor(0)).toBe(1);
+    expect(fatigueStepPenalty(0)).toBe(1);
+  });
+
+  it('הרצת בקרה של 12 ק״מ עם 25 ק״ג מגיעה לקצה הסולם', () => {
+    // 12,000 מ׳ × מקדם עומס 2 = 24,000 «מטרי מאמץ» = הסולם המלא.
+    expect(12000 * 2).toBe(FATIGUE_FULL_EFFORT_METERS);
+  });
+
+  it('טיפוס נצבר בנפרד מהמרחק', () => {
+    const climb = run(10, OPTIONS, WALK, constantSlopeProbe(20));
+    expect(climb.climbMeters).toBeGreaterThan(0);
+    expect(climb.climbMeters).toBeLessThan(climb.surfaceWalked);
+  });
+});

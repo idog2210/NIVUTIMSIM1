@@ -5,14 +5,27 @@
   "description": "סימולטור ניווט שטח תלת־ממדי למחשב",
   "main": "electron/main.cjs",
   "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tools.json --pretty false",
+    "check": "node scripts/run-ts.mjs scripts/checks/acceptance.ts",
+    "check:drift": "node scripts/run-ts.mjs scripts/checks/drift.ts",
+    "check:seeds": "node scripts/run-ts.mjs scripts/checks/seed-variety.ts",
     "desktop:dev": "node scripts/desktop-dev.mjs",
     "desktop": "npm run build && electron .",
-    "desktop:package": "npm run build && electron-builder --win portable"
+    "desktop:package": "npm run build && electron-builder --win portable",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . --max-warnings 0",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run validate:content && npm run check",
+    "icon": "node scripts/make-icon.mjs",
+    "validate:content": "node scripts/validate-content.mjs",
+    "terrain:report": "node scripts/terrain-report.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -21,14 +34,22 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^43.1.1",
     "electron-builder": "^26.15.3",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "globals": "^15.15.0",
     "typescript": "^5.7.2",
-    "vite": "^6.0.3"
+    "typescript-eslint": "^8.67.0",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.9"
   },
   "build": {
     "appId": "il.mitzpan.hashetach",
@@ -44,7 +65,8 @@
     },
     "win": {
       "target": "portable",
-      "artifactName": "Mitzpan-HaShetach-${version}-portable.${ext}"
+      "artifactName": "Mitzpan-HaShetach-${version}-portable.${ext}",
+      "icon": "build/icon.ico"
     }
   }
 }
