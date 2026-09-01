@@ -177,9 +177,9 @@ export function stepPlayer(
   const rawZ = -Math.cos(radians) * forwardInput + Math.sin(radians) * strafeInput;
   const rawLength = Math.hypot(rawX, rawZ);
   if (rawLength > 0) {
-    const directionX = rawX / rawLength;
-    const directionZ = rawZ / rawLength;
-    const grade = probe.directionalGrade(next.position.x, next.position.z, directionX, directionZ);
+    const unitX = rawX / rawLength;
+    const unitZ = rawZ / rawLength;
+    const grade = probe.directionalGrade(next.position.x, next.position.z, unitX, unitZ);
     // העייפות נכנסת כאן ולא בפונקציית Tobler: Tobler מתאר שטח, לא אדם שהלך
     // 12 ק״מ עם משקל. הפרדה בין השניים היא מה שמאפשר לבדוק כל אחד לחוד.
     const speed = probe.speedForGrade(grade)
@@ -187,6 +187,13 @@ export function stepPlayer(
       * fatigueSpeedFactor(state.fatigue)
       * (input.running ? RUN_MULTIPLIER : 1)
       * (forwardInput < 0 ? BACKWARD_MULTIPLIER : 1);
+    // העצמה מוגבלת ל-1 (ולא תמיד מנורמלת אליו): זה מה שממש תוקרת את מהירות
+    // האלכסון במקלדת (שבה rawLength יכול להגיע ל-√2), בלי להרוג את המידתיות
+    // האנלוגית של הבקר — לחיצה חלקית על המקל (rawLength=0.3) חייבת להישאר
+    // 0.3 מהמהירות, לא לקפוץ למהירות מלאה.
+    const intensity = Math.min(1, rawLength);
+    const directionX = unitX * intensity;
+    const directionZ = unitZ * intensity;
     const blend = 1 - Math.exp(-delta * ACCELERATION_RATE);
     next.velocityX += (directionX * speed - next.velocityX) * blend;
     next.velocityZ += (directionZ * speed - next.velocityZ) * blend;

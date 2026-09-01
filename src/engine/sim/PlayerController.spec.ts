@@ -170,4 +170,16 @@ describe('תזוזה חופשית: A/D זזים הצידה, לא מסובבים 
     expect(withDrift.heading).not.toBe(90);
     expect(withoutDrift.heading).toBe(90);
   });
+
+  it('לחיצה חלקית על מקל האנלוגי (בקר) מזיזה לאט יותר מלחיצה מלאה — לא מנורמלת לקצב מלא', () => {
+    // בקר משחק מייצר forward שברי (למשל 0.3) דרך עיצוב הסטיק בריבוע — ראו
+    // InputController.readGamepad. לפני התיקון rawX/rawZ נורמלו תמיד לאורך 1,
+    // וכך כל לחיצה חלקית קפצה למהירות הליכה מלאה. מקלדת לא הייתה חושפת את זה
+    // כי הקלט שלה תמיד 0/±1 בדיוק.
+    const partial = { ...EMPTY_INPUT, forward: 0.3 };
+    const partialState = run(2, FREE_OPTIONS, partial, constantSlopeProbe(0));
+    const fullState = run(2, FREE_OPTIONS, WALK, constantSlopeProbe(0));
+    expect(partialState.distanceWalked).toBeGreaterThan(0);
+    expect(partialState.distanceWalked).toBeLessThan(fullState.distanceWalked * 0.6);
+  });
 });
