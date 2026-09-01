@@ -138,7 +138,7 @@ export class SimulationEngine {
     this.input.setInvertY(options.invertY ?? false);
     this.playerOptions = {
       movementLocked: options.mode === 'play' && options.mission.movement === 'static',
-      bodyLookSplit: options.mode === 'play' && options.mission.movement === 'free',
+      driftEnabled: options.mode === 'play' && options.mission.movement === 'free',
       stepsPer100m: this.stepsPer100m,
       turnRateDegPerSecond: this.turnRate,
       loadKg: options.mission.load.loadKg,
@@ -165,12 +165,10 @@ export class SimulationEngine {
     const input = this.input.getInputState();
     const look = this.input.takeLookDelta();
     if (look.yaw !== 0 || look.pitch !== 0) {
-      if (this.playerOptions.bodyLookSplit) {
-        this.player.lookYaw = this.input.clampLookYaw(this.player.lookYaw + look.yaw);
-        this.player.sinceLookInput = 0;
-      } else {
-        this.player.heading = (this.player.heading + look.yaw + 360) % 360;
-      }
+      // העכבר מסובב את ציר ההליכה ישירות בכל מצב — בדיוק כמו בסימולטור השטח.
+      // במשימה סטטית זו כבר הייתה ההתנהגות; במשימה חופשית זה מחליף את פיצול
+      // הראש/גוף הקודם (lookYaw), שבו A/D סובבו את הגוף והעכבר רק את הראש.
+      this.player.heading = (this.player.heading + look.yaw + 360) % 360;
       this.player.pitch = this.input.clampPitch(this.player.pitch + look.pitch);
     }
     const wasBlocked = this.player.slopeBlocked;

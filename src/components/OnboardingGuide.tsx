@@ -152,7 +152,7 @@ export function OnboardingGuide({ mission, mode, hasStarted, telemetry, routePoi
         id: 'move',
         kicker: 'תרגול · תנועה',
         title: `לחצו W והתקדמו ${GUIDE_WALK_METERS} מטר`,
-        body: 'הגוף הולך על האזימוט. W ו־S מזיזים אותו קדימה ואחורה; A ו־D מסובבים את ציר ההליכה עצמו. השכבה הזו אינה חוסמת — השטח חי מאחוריה.',
+        body: 'הגוף הולך על האזימוט. W ו־S מזיזים אותו קדימה ואחורה; A ו־D מזיזים אותו הצידה בלי לשנות את הכיוון — בדיוק כמו הליכה אמיתית עם מבט קבוע.',
         icon: Footprints,
         gated: true,
         done: telemetry.distanceWalked >= GUIDE_WALK_METERS,
@@ -161,7 +161,7 @@ export function OnboardingGuide({ mission, mode, hasStarted, telemetry, routePoi
           <div className="guide-controls">
             <div className="guide-control-row">
               <div className="key-cluster" dir="ltr"><kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
-              <span><b>צעידה וסיבוב הגוף</b><small>W/S קדימה ואחורה · A/D מסובבים את ציר ההליכה</small></span>
+              <span><b>צעידה ותזוזה לצדדים</b><small>W/S קדימה ואחורה · A/D הצידה</small></span>
             </div>
           </div>
         ),
@@ -170,14 +170,14 @@ export function OnboardingGuide({ mission, mode, hasStarted, telemetry, routePoi
         id: 'look',
         kicker: 'תרגול · מבט',
         title: 'לחצו פעם אחת בתוך השטח והסתכלו סביב',
-        body: 'לחיצה נועלת את העכבר. מכאן העכבר מסובב את הראש בלבד — עד ±100° — ואינו מסיט את ציר ההליכה. Esc משחרר.',
+        body: 'לחיצה נועלת את העכבר. מכאן העכבר מסובב את ציר ההליכה עצמו — בדיוק כמו בשטח האמיתי, שם הסתובבות להביט לכיוון גם מפנה את הגוף לשם. Esc משחרר.',
         icon: MousePointer2,
         gated: true,
         done: telemetry.mouseLookActive,
         requirement: telemetry.mouseLookActive ? 'מבט עכבר פעיל' : 'העכבר עדיין לא ננעל',
         content: (
           <div className="guide-controls">
-            <div className="guide-control-row compact"><MousePointer2 size={27} /><span><b>הראש בלבד</b><small>המצפן ממשיך להראות את ציר ההליכה ולא את כיוון המבט</small></span></div>
+            <div className="guide-control-row compact"><MousePointer2 size={27} /><span><b>העכבר מוביל</b><small>המצפן תמיד מראה את כיוון המבט — כי זה גם כיוון ההליכה</small></span></div>
           </div>
         ),
       },
@@ -185,7 +185,7 @@ export function OnboardingGuide({ mission, mode, hasStarted, telemetry, routePoi
         id: 'azimuth',
         kicker: 'תרגול · אזימוט',
         title: `הסתובבו עד שציר ההליכה יהיה ${GUIDE_TARGET_AZIMUTH}°`,
-        body: 'רצועת האזימוט שבראש המסך היא הקריאה של הגוף. סובבו ב־A/D עד שהמספר יתייצב.',
+        body: 'רצועת האזימוט שבראש המסך היא הקריאה של הגוף. סובבו עם העכבר עד שהמספר יתייצב.',
         icon: Compass,
         gated: true,
         done: headingError <= GUIDE_AZIMUTH_TOLERANCE_DEGREES,

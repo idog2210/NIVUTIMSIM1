@@ -59,15 +59,6 @@ export const PITCH_SENSITIVITY_RATIO = 0.085 / 0.105;
 export const MIN_PITCH_DEGREES = -58;
 export const MAX_PITCH_DEGREES = 64;
 
-/** זווית המבט המרבית סביב ציר הגוף, במעלות */
-export const MAX_LOOK_YAW_DEGREES = 100;
-
-/** כמה זמן המבט נשאר מוסט אחרי שהעכבר נעצר, בשניות */
-export const LOOK_HOLD_SECONDS = 1.6;
-
-/** קצב חזרת המבט אל ציר הגוף, במעלות לשנייה */
-export const LOOK_RECENTER_DEG_PER_SECOND = 40;
-
 /* ---------------------------------------------------------------- שדה ראייה */
 
 /** שדה הראייה בהליכה, במעלות. ניתן לכוונון במסך ההגדרות. */

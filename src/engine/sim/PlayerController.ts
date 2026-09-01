@@ -11,8 +11,6 @@ import {
   ACCELERATION_RATE,
   BACKWARD_MULTIPLIER,
   DECELERATION_RATE,
-  LOOK_HOLD_SECONDS,
-  LOOK_RECENTER_DEG_PER_SECOND,
   MAX_APPROACH_SLOPE_DEGREES,
   MAX_LOCAL_SLOPE_DEGREES,
   MAX_PITCH_DEGREES,
@@ -53,7 +51,7 @@ export type PlayerState = {
   position: WorldPoint;
   /** ציר ההליכה, במעלות */
   heading: number;
-  /** זווית המבט ביחס לציר הגוף, במעלות */
+  /** זווית מבט נוספת ביחס לציר הגוף — נשארת 0 בפועל מאז 2026-09-01 (העכבר מסובב את heading ישירות); נשמרת לשם תאימות עם מבנה הטלמטריה וההקלטות. */
   lookYaw: number;
   pitch: number;
   velocityX: number;
@@ -68,7 +66,6 @@ export type PlayerState = {
   driftDegrees: number;
   driftPhase: number;
   walkPhase: number;
-  sinceLookInput: number;
   slopeBlocked: boolean;
   /**
    * כמה פעמים התנועה נחסמה במדרון.
@@ -102,8 +99,10 @@ export type InputState = {
 export type PlayerOptions = {
   /** משימה סטטית: הקלט נקרא אך אינו מזיז את החניך */
   movementLocked: boolean;
-  /** הפרדת ראש מגוף — קיימת בתנועה חופשית בלבד */
-  bodyLookSplit: boolean;
+  /** סחיפה פסיבית פעילה — קיימת בתנועה חופשית בלבד. מ-2026-09-01: העכבר תמיד מסובב
+   * את ציר ההליכה ישירות (בדיוק כמו בסימולטור השטח), ודגל זה שולט רק על צבירת
+   * הסחיפה הפסיבית של locomotion.ts — לא על ניתוב קלט העכבר. */
+  driftEnabled: boolean;
   stepsPer100m: number;
   turnRateDegPerSecond: number;
   /** משקל הציוד על הגב, בק״ג. 0 = משימת אקדמיה ללא עומס. */
@@ -127,7 +126,6 @@ export function createPlayerState(start: WorldPoint, heading: number, pitch = -2
     driftDegrees: 0,
     driftPhase: 0,
     walkPhase: 0,
-    sinceLookInput: 0,
     slopeBlocked: false,
     blockedAttempts: 0,
     lastBlockDistance: -Infinity,
@@ -156,30 +154,31 @@ export function stepPlayer(
 ): PlayerState {
   const next: PlayerState = { ...state, position: { ...state.position } };
 
-  next.heading = wrapDegrees(state.heading + input.turn * delta * options.turnRateDegPerSecond);
-
   // במשימה סטטית החצים למעלה/למטה משוחררים מתנועה ומשמשים להטיית המבט,
   // אחרת פרטי זיהוי שגבוהים מקו האופק אינם ניתנים לכוונון בלי עכבר.
   if (options.movementLocked && input.pitch !== 0) {
     next.pitch = clamp(state.pitch + input.pitch * delta * options.turnRateDegPerSecond, MIN_PITCH_DEGREES, MAX_PITCH_DEGREES);
   }
 
-  // הראש חוזר אל ציר הגוף אחרי שהעכבר נח — כמו שקורה בשטח בלי לחשוב על זה.
-  if (options.bodyLookSplit && state.lookYaw !== 0) {
-    next.sinceLookInput = state.sinceLookInput + delta;
-    if (next.sinceLookInput >= LOOK_HOLD_SECONDS) {
-      const recenter = LOOK_RECENTER_DEG_PER_SECOND * delta;
-      next.lookYaw = Math.abs(state.lookYaw) <= recenter ? 0 : state.lookYaw - Math.sign(state.lookYaw) * recenter;
-    }
-  }
-
   next.slopeBlocked = false;
 
+  if (options.movementLocked) {
+    // בלי מוצא ל-heading דרך העכבר במשימה סטטית שאין בה תנועה, A/D עדיין מסובבים
+    // אותו — בדיוק ההתנהגות הקיימת, ללא שינוי.
+    next.heading = wrapDegrees(state.heading + input.turn * delta * options.turnRateDegPerSecond);
+  }
+
+  // במשימה חופשית ה-heading מגיע אך ורק מהעכבר (SimulationEngine) ומהסחיפה
+  // הפסיבית למטה — בדיוק כמו בסימולטור השטח, שבו הראייה קובעת את כיוון ההליכה.
   const forwardInput = options.movementLocked ? 0 : input.forward;
+  const strafeInput = options.movementLocked ? 0 : input.turn;
   const radians = (next.heading * Math.PI) / 180;
-  if (Math.abs(forwardInput) > 0) {
-    const directionX = Math.sin(radians) * forwardInput;
-    const directionZ = -Math.cos(radians) * forwardInput;
+  const rawX = Math.sin(radians) * forwardInput + Math.cos(radians) * strafeInput;
+  const rawZ = -Math.cos(radians) * forwardInput + Math.sin(radians) * strafeInput;
+  const rawLength = Math.hypot(rawX, rawZ);
+  if (rawLength > 0) {
+    const directionX = rawX / rawLength;
+    const directionZ = rawZ / rawLength;
     const grade = probe.directionalGrade(next.position.x, next.position.z, directionX, directionZ);
     // העייפות נכנסת כאן ולא בפונקציית Tobler: Tobler מתאר שטח, לא אדם שהלך
     // 12 ק״מ עם משקל. הפרדה בין השניים היא מה שמאפשר לבדוק כל אחד לחוד.
@@ -246,7 +245,7 @@ export function stepPlayer(
       const surfaceMoved = Math.hypot(moved, rise);
       const directionX = (candidate.x - next.position.x) / moved;
       const directionZ = (candidate.z - next.position.z) / moved;
-      if (options.bodyLookSplit) {
+      if (options.driftEnabled) {
         const driftStep = probe.driftStep(next.position.x, next.position.z, directionX, directionZ, next.driftPhase, moved)
           * fatigueDriftFactor(next.fatigue);
         next.heading = wrapDegrees(next.heading + driftStep);

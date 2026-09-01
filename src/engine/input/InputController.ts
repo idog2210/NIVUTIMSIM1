@@ -1,7 +1,6 @@
 import type { InputState } from '../sim/PlayerController';
 import { EMPTY_INPUT } from '../sim/PlayerController';
 import {
-  MAX_LOOK_YAW_DEGREES,
   MAX_PITCH_DEGREES,
   MIN_PITCH_DEGREES,
   MOUSE_SENSITIVITY,
@@ -194,10 +193,6 @@ export class InputController {
     this.pendingYaw = 0;
     this.pendingPitch = 0;
     return delta;
-  }
-
-  clampLookYaw(value: number) {
-    return Math.max(-MAX_LOOK_YAW_DEGREES, Math.min(MAX_LOOK_YAW_DEGREES, value));
   }
 
   clampPitch(value: number) {

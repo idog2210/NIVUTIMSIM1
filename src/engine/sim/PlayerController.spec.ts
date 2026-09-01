@@ -15,7 +15,7 @@ import type { MissionConfig } from '../../types';
 
 const OPTIONS: PlayerOptions = {
   movementLocked: false,
-  bodyLookSplit: false,
+  driftEnabled: false,
   stepsPer100m: 138,
   turnRateDegPerSecond: 90,
   loadKg: 0,
@@ -136,5 +136,38 @@ describe('מודל העייפות', () => {
     const climb = run(10, OPTIONS, WALK, constantSlopeProbe(20));
     expect(climb.climbMeters).toBeGreaterThan(0);
     expect(climb.climbMeters).toBeLessThan(climb.surfaceWalked);
+  });
+});
+
+describe('תזוזה חופשית: A/D זזים הצידה, לא מסובבים heading', () => {
+  const FREE_OPTIONS: PlayerOptions = { ...OPTIONS, driftEnabled: true };
+
+  it('turn (A/D) מזיז הצידה בלי לשנות heading', () => {
+    const strafeRight = { ...EMPTY_INPUT, turn: 1 };
+    const state = run(4, FREE_OPTIONS, strafeRight, constantSlopeProbe(0));
+    expect(state.heading).toBe(90);
+    expect(state.distanceWalked).toBeGreaterThan(1);
+  });
+
+  it('movementLocked: turn עדיין מסובב heading ואינו מזיז (התנהגות קיימת, ללא שינוי)', () => {
+    const rotateRight = { ...EMPTY_INPUT, turn: 1 };
+    const state = run(2, { ...OPTIONS, movementLocked: true }, rotateRight, constantSlopeProbe(0));
+    expect(state.heading).not.toBe(90);
+    expect(state.distanceWalked).toBe(0);
+  });
+
+  it('קדימה+הצידה יחד אינם מהירים יותר מקדימה בלבד (התנועה מנורמלת)', () => {
+    const diagonal = { ...EMPTY_INPUT, forward: 1, turn: 1 };
+    const diag = run(3, FREE_OPTIONS, diagonal, constantSlopeProbe(0));
+    const straight = run(3, FREE_OPTIONS, WALK, constantSlopeProbe(0));
+    expect(diag.distanceWalked).toBeCloseTo(straight.distanceWalked, 1);
+  });
+
+  it('driftEnabled עדיין מפעיל סחיפה — רק שינוי השם מ-bodyLookSplit, לא ההתנהגות', () => {
+    const drifting = { ...constantSlopeProbe(0), driftStep: () => 5 };
+    const withDrift = run(2, FREE_OPTIONS, WALK, drifting);
+    const withoutDrift = run(2, OPTIONS, WALK, drifting);
+    expect(withDrift.heading).not.toBe(90);
+    expect(withoutDrift.heading).toBe(90);
   });
 });
