@@ -295,6 +295,38 @@ export class ChannelNetwork {
   get majorChannels() {
     return this.channels.filter((channel) => channel.order === 0);
   }
+
+  /**
+   * גובה פני המים באפיקים הראשיים בלבד, במטרים — NaN אם הנקודה מחוץ לכל אפיק
+   * ראשי. "ראשי" ולא כל הרשת: רק הזרמים שמסומנים majorChannels מקבלים משטח מים
+   * (ראו water.ts) — שאר 470 האפיקים נשארים ואדיות יבשות בכוונה.
+   *
+   * סריקה ליניארית על פני צמתי האפיקים הראשיים בלבד (בודדים, לא 470) ולא דרך
+   * האינדקס המרחבי של carve/distanceTo — התת-קבוצה קטנה מספיק שאין בכך עלות.
+   */
+  majorChannelWaterSurfaceAt(x: number, z: number, clearanceMeters: number): number {
+    let bestDistance = Infinity;
+    let bestWaterY = NaN;
+    for (const channel of this.majorChannels) {
+      const nodes = channel.nodes;
+      for (let index = 0; index < nodes.length - 1; index += 1) {
+        const a = nodes[index];
+        const b = nodes[index + 1];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const lengthSquared = dx * dx + dz * dz;
+        const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / lengthSquared));
+        const px = a.x + dx * t;
+        const pz = a.z + dz * t;
+        const distance = Math.hypot(x - px, z - pz);
+        const halfWidth = lerp(a.halfWidth, b.halfWidth, t);
+        if (distance > halfWidth || distance >= bestDistance) continue;
+        bestDistance = distance;
+        bestWaterY = lerp(a.bed, b.bed, t) + clearanceMeters;
+      }
+    }
+    return bestWaterY;
+  }
 }
 
 /* ------------------------------------------------------------- ערימה */

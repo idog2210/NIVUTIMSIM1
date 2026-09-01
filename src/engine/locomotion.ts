@@ -6,8 +6,9 @@ import {
   TOBLER_MAX_KMH,
   TOBLER_OFFSET,
   TRAIL_SPEED_BONUS,
+  WATER_DEPTH_SPEED_ANCHORS,
 } from './movement.config';
-import { fbm, forestDensity, terrainHeight } from './terrain';
+import { channelSubmersionDepth, fbm, forestDensity, terrainHeight } from './terrain';
 import { TRAIL_HALF_WIDTH, TRAIL_SHOULDER_WIDTH, distanceToTrail } from './trail';
 
 /**
@@ -31,6 +32,7 @@ export {
   RUN_STEP_LENGTH_FACTOR,
   TRAIL_SPEED_BONUS,
   TURN_RATE_DEG_PER_SECOND,
+  WATER_DEPTH_SPEED_ANCHORS,
 } from './movement.config';
 
 /**
@@ -113,6 +115,23 @@ export function hikingSpeed(grade: number) {
   return (TOBLER_MAX_KMH * Math.exp(-TOBLER_DECAY * Math.abs(grade + TOBLER_OFFSET))) / 3.6;
 }
 
+/** מכפיל המהירות מהיטבעות במים, לפי עומק — ראו WATER_DEPTH_SPEED_ANCHORS. */
+export function waterSpeedMultiplier(depthMeters: number): number {
+  const anchors = WATER_DEPTH_SPEED_ANCHORS;
+  if (depthMeters <= anchors[0][0]) return anchors[0][1];
+  const last = anchors[anchors.length - 1];
+  if (depthMeters >= last[0]) return last[1];
+  for (let index = 0; index < anchors.length - 1; index += 1) {
+    const [d0, s0] = anchors[index];
+    const [d1, s1] = anchors[index + 1];
+    if (depthMeters <= d1) {
+      const t = (depthMeters - d0) / (d1 - d0);
+      return s0 + (s1 - s0) * t;
+    }
+  }
+  return last[1];
+}
+
 /** השיפוע בכיוון התנועה, נמדד על בסיס SLOPE_SAMPLE_METERS סביב הנקודה. */
 export function directionalGrade(x: number, z: number, directionX: number, directionZ: number) {
   const length = Math.hypot(directionX, directionZ);
@@ -122,13 +141,15 @@ export function directionalGrade(x: number, z: number, directionX: number, direc
   return (terrainHeight(x + dx, z + dz) - terrainHeight(x - dx, z - dz)) / (SLOPE_SAMPLE_METERS * 2);
 }
 
-/** מכפיל המשטח: 1.25 על השביל, 1.0 בשטח פתוח, עם מעבר רך בשוליים. */
+/** מכפיל המשטח: 1.25 על השביל, 1.0 בשטח פתוח, עם מעבר רך בשוליים, כפול היטבעות במים */
 export function surfaceSpeedFactor(x: number, z: number) {
   const distance = distanceToTrail(x, z);
-  if (distance <= TRAIL_HALF_WIDTH) return TRAIL_SPEED_BONUS;
-  if (distance >= TRAIL_SHOULDER_WIDTH) return 1;
-  const blend = (distance - TRAIL_HALF_WIDTH) / (TRAIL_SHOULDER_WIDTH - TRAIL_HALF_WIDTH);
-  return TRAIL_SPEED_BONUS + (1 - TRAIL_SPEED_BONUS) * blend;
+  const trailFactor = distance <= TRAIL_HALF_WIDTH
+    ? TRAIL_SPEED_BONUS
+    : distance >= TRAIL_SHOULDER_WIDTH
+      ? 1
+      : TRAIL_SPEED_BONUS + (1 - TRAIL_SPEED_BONUS) * (distance - TRAIL_HALF_WIDTH) / (TRAIL_SHOULDER_WIDTH - TRAIL_HALF_WIDTH);
+  return trailFactor * waterSpeedMultiplier(channelSubmersionDepth(x, z));
 }
 
 /* ------------------------------------------------------------ מודל הצעד */

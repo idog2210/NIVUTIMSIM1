@@ -31,6 +31,18 @@ export const BACKWARD_MULTIPLIER = 0.5;
 /** הליכה על השביל נוחה יותר מהליכה בשטח פתוח — התמריץ להליכת מעקה. */
 export const TRAIL_SPEED_BONUS = 1.25;
 
+/** טבלת עומק→מהירות להיטבעות במים, [מטרים, מכפיל]. ⚠️ ערכי מימוש, מיובאים ישירות
+ * מהטבלה המקבילה בסימולטור השטח (waterChannel.ts: getWaterSpeedMultiplier) —
+ * מקרסול ועד מותניים, עם רצפה מעבר ל-1.3מ (אין מודל שחייה). */
+export const WATER_DEPTH_SPEED_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [0, 1.0],
+  [0.12, 0.925],
+  [0.45, 0.8],
+  [0.7, 0.65],
+  [1.0, 0.475],
+  [1.3, 0.325],
+];
+
 /** קבוע ההאצה: ‎1 - exp(-delta·k)‎. k=4 מגיע ל־97% מהמהירות תוך ~0.87 שנייה. */
 export const ACCELERATION_RATE = 4;
 

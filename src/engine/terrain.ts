@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WORLD_HALF_SIZE, WORLD_SIZE_METERS } from './coordinates';
-import { SLOPE_SAMPLE_METERS } from './movement.config';
+import { SLOPE_SAMPLE_METERS, WATER_CLEARANCE_METERS } from './movement.config';
 import { buildChannelNetwork, type ChannelNetwork } from './terrainHydrology';
 import { fbm, seededRandom } from './terrainNoise';
 import { buildTrailCorridor, type TrailCorridor } from './terrainTrail';
@@ -529,6 +529,13 @@ export const CHANNEL_CORE_HALF_WIDTH = 4;
 /** המרחק לציר הערוץ הקרוב, במטרים */
 export function channelDistance(x: number, z: number) {
   return field().network.distanceTo(x, z);
+}
+
+/** עומק המים באפיקים הראשיים בלבד, במטרים — 0 אם הנקודה יבשה */
+export function channelSubmersionDepth(x: number, z: number) {
+  const waterSurface = field().network.majorChannelWaterSurfaceAt(x, z, WATER_CLEARANCE_METERS);
+  if (Number.isNaN(waterSurface)) return 0;
+  return Math.max(0, waterSurface - terrainHeight(x, z));
 }
 
 /** 1 על ציר הערוץ ו־0 מעבר ל־`CHANNEL_INFLUENCE_METERS` ממנו, עם מעבר רך */
