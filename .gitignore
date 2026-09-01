@@ -6,3 +6,4 @@ dist/
 .vite/
 release/
 .pnpm-store/
+.superpowers/
