@@ -6,6 +6,8 @@ import {
   surfaceSpeedFactor,
 } from '../locomotion';
 import { terrainHeight, terrainSlopeDegrees } from '../terrain';
+import { climbLiftAt, pushOutOfColliders } from '../world/colliders';
+import { PLAYER_COLLISION_RADIUS_METERS } from '../movement.config';
 import type { TerrainProbe } from './PlayerController';
 
 /**
@@ -22,6 +24,10 @@ export const worldProbe: TerrainProbe = {
   surfaceFactorAt: surfaceSpeedFactor,
   driftStep: driftStepDegrees,
   stepsForSubStep,
+  resolveColliders: (x, z) => {
+    const pushed = pushOutOfColliders(x, z, PLAYER_COLLISION_RADIUS_METERS);
+    return { ...pushed, climbLift: climbLiftAt(pushed.x, pushed.z, terrainHeight(pushed.x, pushed.z)) };
+  },
 };
 
 /**
@@ -43,5 +49,6 @@ export function constantSlopeProbe(gradePercent: number, stepsForSubStepImpl = s
     surfaceFactorAt: () => 1,
     driftStep: () => 0,
     stepsForSubStep: stepsForSubStepImpl,
+    resolveColliders: (x, z) => ({ x, z, climbLift: 0 }),
   };
 }

@@ -148,3 +148,13 @@ export const BLOCK_RESET_METERS = 0.5;
 
 /** המהירות המזערית שמתחתיה הפריים אינו נחשב ניסיון תנועה, מ׳ לשנייה */
 export const MIN_TRAVEL_SPEED_MPS = 0.015;
+
+/* ------------------------------------------------------------ התנגשויות */
+
+/** רדיוס ההתנגשות של השחקן מול סלעים/עצים, במטרים. ⚠️ ערך מימוש, מיובא ישירות
+ * מהקבוע המקביל בסימולטור השטח (FirstPersonController.tsx: PLAYER_RADIUS). */
+export const PLAYER_COLLISION_RADIUS_METERS = 0.35;
+
+/** גובה מדרגה מרבי לטיפוס אוטומטי על סלע נמוך, במטרים. ⚠️ ערך מימוש, מיובא ישירות
+ * מהקבוע המקביל בסימולטור השטח (ImprovedRocks.tsx: STEP_HEIGHT). */
+export const STEP_HEIGHT_METERS = 0.65;

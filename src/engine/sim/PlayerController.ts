@@ -45,6 +45,9 @@ export type TerrainProbe = {
   driftStep: (x: number, z: number, directionX: number, directionZ: number, phaseMeters: number, moved: number) => number;
   /** כמה צעדים נצברים על תת־צעד משופע אחד */
   stepsForSubStep: (surfaceMeters: number, slopeDegrees: number, stepsPer100m: number) => number;
+  /** פותרת התנגשות עם עצמים מוצקים: דוחפת (x,z) מחוץ לכל collider חוסם, ומחזירה
+   * גם תוספת גובה קרקע לסלעים נמוכים שניתן לטפס עליהם ממיקום זה */
+  resolveColliders: (x: number, z: number) => { x: number; z: number; climbLift: number };
 };
 
 export type PlayerState = {
@@ -84,6 +87,8 @@ export type PlayerState = {
   fatigue: number;
   /** הטיפוס האנכי המצטבר בפועל, במטרים */
   climbMeters: number;
+  /** תוספת גובה קרקע מסלע נמוך שטיפסתם עליו, במטרים — לשימוש CameraRig בלבד */
+  groundLift: number;
 };
 
 export type InputState = {
@@ -132,6 +137,7 @@ export function createPlayerState(start: WorldPoint, heading: number, pitch = -2
     effortMeters: 0,
     fatigue: 0,
     climbMeters: 0,
+    groundLift: 0,
   };
 }
 
@@ -218,10 +224,13 @@ export function stepPlayer(
     const subSteps = Math.max(1, Math.ceil(travelLength / MAX_SUBSTEP_METERS));
     const forwardMotion = forwardInput > 0;
     for (let index = 0; index < subSteps; index += 1) {
-      const candidate = clampToWorld({
+      const rawCandidate = clampToWorld({
         x: next.position.x + travelX / subSteps,
         z: next.position.z + travelZ / subSteps,
       });
+      const resolved = probe.resolveColliders(rawCandidate.x, rawCandidate.z);
+      const candidate = clampToWorld({ x: resolved.x, z: resolved.z });
+      next.groundLift = resolved.climbLift;
       const fromHeight = probe.heightAt(next.position.x, next.position.z);
       const rise = probe.heightAt(candidate.x, candidate.z) - fromHeight;
       const moved = distanceBetween(next.position, candidate);

@@ -40,7 +40,7 @@ export class CameraRig {
     const bob = Math.sin(state.walkPhase) * bobStrength;
     const sway = Math.cos(state.walkPhase * 0.5) * bobStrength * 0.45;
     const bodyRadians = THREE.MathUtils.degToRad(state.heading);
-    const eyeHeight = terrainHeight(state.position.x, state.position.z) + EYE_HEIGHT_METERS + bob;
+    const eyeHeight = terrainHeight(state.position.x, state.position.z) + state.groundLift + EYE_HEIGHT_METERS + bob;
     // המצלמה מציגה גוף + ראש; ההליכה נגזרת מהגוף בלבד.
     const viewRadians = THREE.MathUtils.degToRad(state.heading + state.lookYaw);
     const pitchRadians = THREE.MathUtils.degToRad(state.pitch);

@@ -14,6 +14,7 @@ import {
 } from '../terrain';
 import { GENERAL_TREE_COUNT, LANDMARK_TREE_COUNT, RIPARIAN_TREE_COUNT, planTrees } from '../vegetation';
 import { buildChunkedInstances } from './chunking';
+import { registerColliders } from './colliders';
 import type { WorldContext } from './context';
 import { buildLocalScatter } from './detailScatter';
 import { addSwayAttribute, createWind, type Wind } from './wind';
@@ -337,8 +338,13 @@ export const TRUNK_RADIAL_SEGMENTS = 8;
  * ההתחדדות עצמה נגזרת ליניארית מ־baseRadius ל־topRadius; מה שהפרופיל מוסיף הוא
  * ההתרחבות בבסיס ו«המותן» הקל מעליה, שהם מה שמבדיל גזע מחרוט.
  */
+/** רדיוס בסיס הגזע הנומינלי (לפני קנה־מידה של המופע), במטרים — הפרמטר שמועבר ל-createTrunkGeometry */
+export const TRUNK_BASE_RADIUS_METERS = 0.4;
+/** מכפיל ההתרחבות של שלוחות השורש בבסיס הגזע — TRUNK_PROFILE[0].radius */
+export const TRUNK_BASE_FLARE = 1.34;
+
 const TRUNK_PROFILE = [
-  { t: 0, radius: 1.34 },
+  { t: 0, radius: TRUNK_BASE_FLARE },
   { t: 0.05, radius: 1.05 },
   { t: 0.18, radius: 0.97 },
   { t: 0.4, radius: 1.0 },
@@ -639,6 +645,16 @@ function buildTrees(ctx: WorldContext, wind: Wind) {
   // הגזע נע מעט בלבד — עץ שגזעו מתנופף נקרא כגומי.
   wind.apply(trunkMaterial, 0.09);
 
+  /** כמה מהרדיוס הגיאומטרי של בסיס הגזע נחשב לרדיוס ההתנגשות שלו. ⚠️ ערך מימוש,
+   * מיובא ישירות מהקבוע המקביל בסימולטור השטח (Trees.tsx: TRUNK_FLARE_FACTOR). */
+  const TRUNK_COLLIDER_RADIUS_FACTOR = 1.15;
+  registerColliders('trees', placements.map((tree) => ({
+    x: tree.x,
+    z: tree.z,
+    radius: TRUNK_BASE_RADIUS_METERS * TRUNK_BASE_FLARE * tree.size * tree.widthJitterX
+      * (tree.species === 'oak' ? 1.18 : 1) * TRUNK_COLLIDER_RADIUS_FACTOR,
+  })));
+
   const matrix = new THREE.Matrix4();
   const rotation = new THREE.Quaternion();
   const scale = new THREE.Vector3();
@@ -647,7 +663,7 @@ function buildTrees(ctx: WorldContext, wind: Wind) {
   buildChunkedInstances(ctx, {
     items: placements,
     positionOf: (tree) => tree,
-    geometry: createTrunkGeometry(11.6, 0.4, 0.16),
+    geometry: createTrunkGeometry(11.6, TRUNK_BASE_RADIUS_METERS, 0.16),
     material: trunkMaterial,
     /*
      * הגזע נכבה מעט **אחרי** שהכרטיס הרחוק נדלק, ולא לפניו. חפיפה של 25 מ׳ אינה

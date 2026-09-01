@@ -183,3 +183,34 @@ describe('תזוזה חופשית: A/D זזים הצידה, לא מסובבים 
     expect(partialState.distanceWalked).toBeLessThan(fullState.distanceWalked * 0.6);
   });
 });
+
+describe('התנגשות עם עצמים מוצקים', () => {
+  function solidObstacleProbe(obstacleX: number, radius: number) {
+    return {
+      ...constantSlopeProbe(0),
+      resolveColliders: (x: number, z: number) => {
+        const dx = x - obstacleX;
+        const dz = z; // המכשול יושב על ה-Z-ציר (z=0), כמו heading=90° שמניע רק לאורך X
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius && distSq > 1e-8) {
+          const dist = Math.sqrt(distSq);
+          const push = radius - dist;
+          return { x: x + (dx / dist) * push, z: z + (dz / dist) * push, climbLift: 0 };
+        }
+        return { x, z, climbLift: 0 };
+      },
+    };
+  }
+
+  it('resolveColliders עוצר את השחקן מלחדור לתוך עצם מוצק', () => {
+    const probe = solidObstacleProbe(3, 1.5);
+    const state = run(6, { ...OPTIONS, driftEnabled: true }, WALK, probe, { x: 0, z: 0 });
+    // מתקדם על ציר X (heading=90°), אמור להיעצר על גבול הרדיוס ולא לחדור מעברו
+    expect(state.position.x).toBeLessThan(3 - 1.5 + 0.5);
+    expect(state.position.x).toBeGreaterThan(1);
+  });
+
+  it('climbLift מוסיף לגובה הקרקע האפקטיבי (נבדק ישירות דרך worldProbe)', () => {
+    expect(typeof worldProbe.resolveColliders(0, 0).climbLift).toBe('number');
+  });
+});

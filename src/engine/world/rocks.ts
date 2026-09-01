@@ -4,8 +4,14 @@ import { GLSL_HASH, GLSL_LUMA, GLSL_NOISE, GLSL_NO_TILE } from '../render/glsl';
 import { measureMeanLinearLuminance } from '../render/textureStats';
 import { currentTerrainProfile, fbm, rockExposure, seededRandom, terrainHeight, terrainRelief, terrainSlopeDegrees } from '../terrain';
 import { buildChunkedInstances } from './chunking';
+import { registerColliders } from './colliders';
 import type { WorldContext } from './context';
 import { buildLocalScatter } from './detailScatter';
+import { STEP_HEIGHT_METERS } from '../movement.config';
+
+/** כמה מהרדיוס החזותי של הסלע נחשב לרדיוס ההתנגשות שלו. ⚠️ ערך מימוש, מיובא
+ * ישירות מהקבוע המקביל בסימולטור השטח (ImprovedRocks.tsx: ROCK_RADIUS_FACTOR). */
+const ROCK_COLLIDER_RADIUS_FACTOR = 0.8;
 
 /** סלעים קטנים נחתכים במרחק; הסלעים הגדולים משמשים לעיתים כפרט זיהוי ולכן נשארים */
 export const SMALL_ROCK_HIDE_DISTANCE_METERS = 280;
@@ -192,6 +198,7 @@ export function buildRocks(ctx: WorldContext) {
   const density = profile.vegetation.rockDensity;
   const groups = [
     {
+      name: 'small',
       count: ctx.scaledCount(Math.round(SMALL_ROCK_COUNT * density)),
       radius: 1.65,
       base: 0.6,
@@ -203,6 +210,7 @@ export function buildRocks(ctx: WorldContext) {
       hide: SMALL_ROCK_HIDE_DISTANCE_METERS as number | undefined,
     },
     {
+      name: 'large',
       count: ctx.scaledCount(Math.round(LARGE_ROCK_COUNT * density)),
       radius: 3.2,
       base: 1.0,
@@ -253,6 +261,16 @@ export function buildRocks(ctx: WorldContext) {
         mesh.setColorAt(index, color.setHSL(0.1, rock.saturation, rock.lightness));
       },
     });
+    registerColliders(`rocks-${group.name}`, placements.map((rock) => {
+      const exposedHeight = group.radius * rock.scaleY * 0.7;
+      return {
+        x: rock.x,
+        z: rock.z,
+        radius: group.radius * ((rock.scaleX + rock.scaleZ) / 2) * ROCK_COLLIDER_RADIUS_FACTOR,
+        topY: terrainHeight(rock.x, rock.z) + exposedHeight,
+        climbable: exposedHeight < STEP_HEIGHT_METERS,
+      };
+    }));
   });
 
   buildAnchorRocks(ctx, material, random);
@@ -394,4 +412,14 @@ function buildAnchorRocks(ctx: WorldContext, material: THREE.Material, random: (
       mesh.setColorAt(index, color.setHSL(0.1, rock.saturation, rock.lightness));
     },
   });
+  registerColliders('rocks-anchor', chosen.map((rock) => {
+    const exposedHeight = 2.5 * rock.scaleY * 0.7;
+    return {
+      x: rock.x,
+      z: rock.z,
+      radius: 2.5 * ((rock.scaleX + rock.scaleZ) / 2) * ROCK_COLLIDER_RADIUS_FACTOR,
+      topY: terrainHeight(rock.x, rock.z) + exposedHeight,
+      climbable: exposedHeight < STEP_HEIGHT_METERS,
+    };
+  }));
 }
