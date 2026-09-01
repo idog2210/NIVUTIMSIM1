@@ -56,14 +56,14 @@ type Section = (title: string) => void;
 
 const FORWARD: InputState = { forward: 1, turn: 0, pitch: 0, running: false };
 const BACKWARD: InputState = { forward: -1, turn: 0, pitch: 0, running: false };
-const OPTIONS = { movementLocked: false, bodyLookSplit: false, stepsPer100m: 138, turnRateDegPerSecond: 90, loadKg: 0 };
+const OPTIONS = { movementLocked: false, driftEnabled: false, stepsPer100m: 138, turnRateDegPerSecond: 90, loadKg: 0 };
 
 /** מריץ את מודל התנועה במשך `seconds` בצעד זמן נתון ומחזיר את המצב הסופי */
-function run(seconds: number, timestep: number, probe = worldProbe, input = FORWARD, start = { x: -246, z: 259 }) {
+function run(seconds: number, timestep: number, probe = worldProbe, input = FORWARD, start = { x: -246, z: 259 }, options = OPTIONS) {
   let state = createPlayerState({ ...start }, INITIAL_HEADING_DEGREES);
   const steps = Math.round(seconds / timestep);
   for (let index = 0; index < steps; index += 1) {
-    state = stepPlayer(state, input, timestep, probe, OPTIONS);
+    state = stepPlayer(state, input, timestep, probe, options);
   }
   return state;
 }
@@ -126,7 +126,10 @@ export function runWave3(check: Check, section: Section) {
     `${backward.distanceWalked.toFixed(1)} מ׳ אחורה · ${backward.steps} צעדים`);
   const idle = run(3, FIXED_TIMESTEP_SECONDS, flat, { forward: 0, turn: 0, pitch: 0, running: false });
   check('6 · עמידה במקום אינה צוברת מרחק', idle.distanceWalked === 0, `${idle.distanceWalked} מ׳`);
-  const turning = run(1, FIXED_TIMESTEP_SECONDS, flat, { forward: 0, turn: 1, pitch: 0, running: false });
+  // ‏turn מהמקלדת מסובב את ה־heading רק במשימה נעולה־תנועה; בתנועה חופשית הוא
+  // מזיז הצידה וה־heading מגיע מהעכבר. הקבוע הזה עדיין שולט ברוטציה של המצב
+  // הנעול, ולכן הבדיקה רצה עליו במפורש.
+  const turning = run(1, FIXED_TIMESTEP_SECONDS, flat, { forward: 0, turn: 1, pitch: 0, running: false }, { x: -246, z: 259 }, { ...OPTIONS, movementLocked: true });
   check('7 · קצב הסיבוב תואם את הקבוע',
     Math.abs(((turning.heading - INITIAL_HEADING_DEGREES + 360) % 360) - OPTIONS.turnRateDegPerSecond) < 1,
     `${((turning.heading - INITIAL_HEADING_DEGREES + 360) % 360).toFixed(1)}° בשנייה`);

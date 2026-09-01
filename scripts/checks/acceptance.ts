@@ -174,15 +174,13 @@ check('המצלמה מציגה גוף + ראש',
   rigSource.includes('degToRad(state.heading + state.lookYaw)'),
   'viewRadians = heading + lookYaw');
 const mouseHandler = inputSource.slice(inputSource.indexOf('private handleMouseMove'));
-// תנועת העכבר נצברת ב־InputController ומוחלת ב־SimulationEngine; ענף הפיצול
-// מעדכן lookYaw בלבד ואינו נוגע בציר ההליכה.
-const splitBranch = orchestratorSource.slice(
-  orchestratorSource.indexOf('if (this.playerOptions.bodyLookSplit) {'),
-  orchestratorSource.indexOf('} else {', orchestratorSource.indexOf('if (this.playerOptions.bodyLookSplit) {')),
-);
-check('העכבר אינו נוגע בציר ההליכה בתנועה חופשית',
-  splitBranch.includes('this.player.lookYaw = this.input.clampLookYaw') && !splitBranch.includes('this.player.heading'),
-  'ענף bodyLookSplit מעדכן lookYaw בלבד');
+// תנועת העכבר נצברת ב־InputController ומוחלת ב־SimulationEngine — ישירות על
+// ציר ההליכה, בלי ענף פיצול ראש/גוף.
+check('העכבר מסובב את ציר ההליכה ישירות בכל מצב — בדיוק כמו בסימולטור השטח',
+  orchestratorSource.includes('this.player.heading = (this.player.heading + look.yaw + 360) % 360;')
+  && !orchestratorSource.includes('bodyLookSplit')
+  && !orchestratorSource.includes('clampLookYaw'),
+  'אין יותר פיצול ראש/גוף: כל תנועת עכבר מסובבת את ציר ההליכה');
 check('תנועת העכבר נצברת ומוחלת בצעד הסימולציה',
   inputSource.includes('this.pendingYaw += event.movementX * this.sensitivity')
   && orchestratorSource.includes('const look = this.input.takeLookDelta();'),

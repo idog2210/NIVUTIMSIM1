@@ -50,7 +50,9 @@ export type Channel = {
 /**
  * גודל תא האינדקס המרחבי, במטרים.
  *
- * **הוקטן מ־128.** ‏470 אפיקים ו־18,424 צמתים נדחסו לתא של 128 מ׳ לדלי חציוני של
+ * **הוקטן מ־128.** במדידה על mediterranean-hills — מספר האפיקים משתנה בין הגזרות,
+ * ‏470 שם מול 514 ב־desert-ridges ו־504 ב־pine-forest —
+ * ‏470 אפיקים ו־18,424 צמתים נדחסו לתא של 128 מ׳ לדלי חציוני של
  * 180 קטעים, ושאילתת `distanceTo` שסורקת 3×3 תאים נגעה ב־1,600 קטעים — 80
  * מיקרו־שנייה לקריאה. זו הפונקציה שכל דגימת גובה קוראת לה דרך `carve`, וכל הצבת
  * צמח קוראת לה ישירות, ולכן היא קבעה בפועל את תקציב הצפיפות של כל כיסוי הקרקע.
@@ -249,7 +251,7 @@ export class ChannelNetwork {
    *
    * החיפוש מתרחב בטבעות ועוצר ברגע שהמרחק שכבר נמצא קטן מהקצה הפנימי של הטבעת
    * הבאה: קטע שיושב בטבעת רחוקה יותר אינו יכול להיות קרוב יותר מזה. בפועל, בגזרה
-   * עם 470 אפיקים כמעט כל נקודה נפתרת בטבעת הראשונה או השנייה, ולכן העלות היא
+   * עם מאות אפיקים כמעט כל נקודה נפתרת בטבעת הראשונה או השנייה, ולכן העלות היא
    * של סריקת דלי אחד עד תשעה — ולא של כל הקטעים ברדיוס קבוע.
    */
   distanceTo(x: number, z: number) {
@@ -299,9 +301,9 @@ export class ChannelNetwork {
   /**
    * גובה פני המים באפיקים הראשיים בלבד, במטרים — NaN אם הנקודה מחוץ לכל אפיק
    * ראשי. "ראשי" ולא כל הרשת: רק הזרמים שמסומנים majorChannels מקבלים משטח מים
-   * (ראו water.ts) — שאר 470 האפיקים נשארים ואדיות יבשות בכוונה.
+   * (ראו water.ts) — שאר מאות האפיקים נשארים ואדיות יבשות בכוונה.
    *
-   * סריקה ליניארית על פני צמתי האפיקים הראשיים בלבד (בודדים, לא 470) ולא דרך
+   * סריקה ליניארית על פני צמתי האפיקים הראשיים בלבד (עשרות, לא מאות) ולא דרך
    * האינדקס המרחבי של carve/distanceTo — התת-קבוצה קטנה מספיק שאין בכך עלות.
    */
   majorChannelWaterSurfaceAt(x: number, z: number, clearanceMeters: number): number {
@@ -319,8 +321,21 @@ export class ChannelNetwork {
         const px = a.x + dx * t;
         const pz = a.z + dz * t;
         const distance = Math.hypot(x - px, z - pz);
-        const halfWidth = lerp(a.halfWidth, b.halfWidth, t);
-        if (distance > halfWidth || distance >= bestDistance) continue;
+        /*
+         * חצי-הרוחב **הרטוב**, לא חצי-רוחב האפיק. `halfWidth` הוא רוחב תעלת האפיק
+         * כולל הגדות המשופעות — עד עשרות מטרים — בעוד המים תופסים רק את הפס הצר
+         * בתחתית ה-V, שבו הקרקעית החרוטה יורדת מתחת ל-bed+clearance. carve() חורטת
+         * חתך ליניארי (shape = 1 - distance/halfWidth), ולכן הקרקע במרחק d מהציר
+         * יושבת ב-surface - incision·(1 - d/halfWidth); זה שווה בדיוק ל-bed+clearance
+         * כש-d = clearance·halfWidth/incision — הנוסחה כאן. בלעדיה נמדד עומק היטבעות
+         * גם עשרות מטרים מכל מים ממשיים.
+         */
+        const aIncision = Math.max(0.5, a.surface - a.bed);
+        const bIncision = Math.max(0.5, b.surface - b.bed);
+        const aWetHalfWidth = Math.min(a.halfWidth, (clearanceMeters * a.halfWidth) / aIncision);
+        const bWetHalfWidth = Math.min(b.halfWidth, (clearanceMeters * b.halfWidth) / bIncision);
+        const wetHalfWidth = lerp(aWetHalfWidth, bWetHalfWidth, t);
+        if (distance > wetHalfWidth || distance >= bestDistance) continue;
         bestDistance = distance;
         bestWaterY = lerp(a.bed, b.bed, t) + clearanceMeters;
       }

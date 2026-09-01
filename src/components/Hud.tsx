@@ -247,7 +247,7 @@ export function Hud({
         ) : (
           <>
             <span className="keyboard-hint"><kbd>W</kbd><kbd>S</kbd> צעידה קדימה ואחורה</span>
-            <span className="keyboard-hint"><kbd>A</kbd><kbd>D</kbd> או <kbd>←</kbd><kbd>→</kbd> סיבוב הגוף</span>
+            <span className="keyboard-hint"><kbd>A</kbd><kbd>D</kbd> או <kbd>←</kbd><kbd>→</kbd> תזוזה הצידה</span>
             <span><PersonStanding size={16} /> Shift לקצב מהיר</span>
             <span className="keyboard-hint"><kbd>T</kbd> אזימוט לעוגן · <kbd>B</kbd> אישור עוגן · <kbd>G</kbd> סיום מקטע · <kbd>L</kbd> עצירת התמצאות</span>
             <span className="keyboard-hint"><kbd>Esc</kbd> תפריט השהיה</span>

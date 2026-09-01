@@ -222,7 +222,7 @@ export function stepPlayer(
     // כל תזוזת הפריים — ושיפוע הגישה עצמו נמדד על מרחק קבוע — ולכן ההחלטה אינה
     // תלויה בקצב הפריימים של המחשב.
     const subSteps = Math.max(1, Math.ceil(travelLength / MAX_SUBSTEP_METERS));
-    const forwardMotion = forwardInput > 0;
+    const forwardMotion = forwardInput >= 0;
     for (let index = 0; index < subSteps; index += 1) {
       const rawCandidate = clampToWorld({
         x: next.position.x + travelX / subSteps,
@@ -276,7 +276,11 @@ export function stepPlayer(
       // המאמץ נצבר גם בנסיגה לאחור: הרגליים עברו את המרחק בכל מקרה.
       next.effortMeters += effortForSubStep(surfaceMoved, slopeDegrees, options.loadKg);
       next.fatigue = fatigueFromEffort(next.effortMeters);
-      // צעדים נצברים בהליכה קדימה בלבד: נסיגה לאחור אינה מדידת מרחק בשטח.
+      // צעדים נצברים בכל תנועה שאינה נסיגה לאחור: נסיגה לאחור אינה מדידת מרחק
+      // בשטח, אבל צעד הצידה (סטרייף) — עקיפת מכשול, למשל — הוא פסיעה לכל דבר,
+      // ולכן ‎forwardInput === 0‎ נספר גם הוא. הבלוק כולו רץ רק כשהייתה תזוזה
+      // ממשית (‎travelLength > MIN_TRAVEL_SPEED_MPS · delta‎), ולכן עמידה במקום
+      // אינה נספרת כאן ממילא.
       if (forwardMotion) {
         next.steps += probe.stepsForSubStep(surfaceMoved, slopeDegrees, options.stepsPer100m)
           * fatigueStepPenalty(next.fatigue);

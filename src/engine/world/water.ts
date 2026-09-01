@@ -16,6 +16,12 @@ function flowSpeedFor(halfWidth: number): number {
   return Math.max(WATER_MIN_FLOW_SPEED, Math.min(WATER_MAX_FLOW_SPEED, WATER_REFERENCE_HALF_WIDTH_METERS / Math.max(1, halfWidth)));
 }
 
+/** חצי-הרוחב הרטוב בפועל בצומת — ראו את ההערה המקבילה ב-ChannelNetwork.majorChannelWaterSurfaceAt (terrainHydrology.ts): halfWidth הוא רוחב התעלה, לא רוחב המים. */
+function wetHalfWidthFor(node: ChannelNode): number {
+  const incision = Math.max(0.5, node.surface - node.bed);
+  return Math.min(node.halfWidth, (WATER_CLEARANCE_METERS * node.halfWidth) / incision);
+}
+
 /**
  * רצועת מים אחת מעל שרשרת צמתי אפיק — שני קודקודים לכל צומת (גדה שמאל/ימין),
  * בדיוק כמו createProfiledRibbon ב-trail.ts, אך עם attributes לזרימה ולעומק
@@ -40,8 +46,9 @@ function buildChannelRibbon(nodes: ChannelNode[]): THREE.BufferGeometry | null {
     const waterY = node.bed + WATER_CLEARANCE_METERS;
     const depth = Math.max(0.05, node.surface - node.bed);
     const flowSpeed = flowSpeedFor(node.halfWidth);
+    const wetHalfWidth = wetHalfWidthFor(node);
     [-1, 1].forEach((side) => {
-      positions.push(node.x + nx * node.halfWidth * side, waterY, node.z + nz * node.halfWidth * side);
+      positions.push(node.x + nx * wetHalfWidth * side, waterY, node.z + nz * wetHalfWidth * side);
       uvs.push(side < 0 ? 0 : 1, node.station * 0.35);
       flowSpeeds.push(flowSpeed);
       depths.push(depth);
@@ -203,7 +210,7 @@ function createWaterMaterial(ctx: WorldContext): THREE.MeshStandardMaterial {
 
 /**
  * בונה רצועת מים מעל כל אחד מהאפיקים הראשיים בלבד (majorChannels, סדר שטרהלר 0)
- * — רוב 470 האפיקים בגזרה נשארים ואדיות יבשות בכוונה, ראו הספק.
+ * — רוב מאות האפיקים בגזרה נשארים ואדיות יבשות בכוונה, ראו הספק.
  */
 export function buildWater(ctx: WorldContext): THREE.MeshStandardMaterial | null {
   const majorChannels = activeChannelNetwork().majorChannels;

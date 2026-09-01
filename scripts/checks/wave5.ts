@@ -389,7 +389,8 @@ export function runWave5(check: (label: string, passed: boolean, measurement: st
     `סף ${MAX_TREE_ROCK_EXPOSURE} · ${trees.length} עצים`);
   check('הסלעים מוצבים לפי חשיפת סלע ולא באקראי',
     read('src/engine/world/rocks.ts').includes('rockExposure(x, z) <= MIN_ROCK_EXPOSURE')
-    || read('src/engine/world/rocks.ts').includes('if (rockExposure(x, z) <= MIN_ROCK_EXPOSURE) continue;'),
+    || read('src/engine/world/rocks.ts').includes('if (rockExposure(x, z) <= MIN_ROCK_EXPOSURE) continue;')
+    || (read('src/engine/world/rocks.ts').includes('const exposure = rockExposure(x, z);') && read('src/engine/world/rocks.ts').includes('if (exposure <= MIN_ROCK_EXPOSURE) continue;')),
     `סף חשיפה ${MIN_ROCK_EXPOSURE} · מקור אמת אחד עם הצביעה`);
   check('קיימים שני מיני עצים ועצי עוגן בודדים',
     new Set(trees.map((tree) => tree.species)).size === 2 && trees.some((tree) => tree.landmarkTree),

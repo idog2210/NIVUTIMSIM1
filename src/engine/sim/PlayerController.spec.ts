@@ -100,10 +100,16 @@ describe('אי־תלות בקצב פריימים', () => {
 });
 
 describe('מונה הצעדים', () => {
-  it('נצבר קדימה בלבד', () => {
+  it('נסיגה לאחור אינה נספרת', () => {
     const backward = run(4, OPTIONS, { ...EMPTY_INPUT, forward: -1 }, constantSlopeProbe(0));
     expect(backward.distanceWalked).toBeGreaterThan(1);
     expect(backward.steps).toBe(0);
+  });
+
+  it('תזוזה הצידה בלבד (סטרייף) כן מגדילה את מונה הצעדים', () => {
+    const strafeOnly = run(4, { ...OPTIONS, driftEnabled: true }, { ...EMPTY_INPUT, turn: 1 }, constantSlopeProbe(0));
+    expect(strafeOnly.distanceWalked).toBeGreaterThan(1);
+    expect(strafeOnly.steps).toBeGreaterThan(0);
   });
 });
 

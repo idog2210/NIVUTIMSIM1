@@ -371,7 +371,7 @@ export function runWave4(check: Check, section: Section) {
 
   section('L16 · מודל מצב פיזי: עייפות, עומס ולחץ זמן');
 
-  const loaded = { movementLocked: false, bodyLookSplit: false, stepsPer100m: 128, turnRateDegPerSecond: 90, loadKg: 25 };
+  const loaded = { movementLocked: false, driftEnabled: false, stepsPer100m: 128, turnRateDegPerSecond: 90, loadKg: 25 };
   check('MissionConfig נושא עומס ומגבלת זמן, ו־Telemetry נושא עייפות',
     academyMissions.every((item) => typeof item.load.loadKg === 'number')
     && read('src/types.ts').includes('fatigue: number')
