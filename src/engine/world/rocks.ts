@@ -27,6 +27,13 @@ export const SMALL_ROCK_HIDE_DISTANCE_METERS = 280;
  */
 export const MIN_ROCK_EXPOSURE = 0.35;
 
+/** כמה מטרים סביב עוגן שסלעי האשכול מתפזרים. ⚠️ ערך מימוש, מיובא ישירות מהקבוע
+ * המקביל בסימולטור השטח (ImprovedRocks.tsx, jitter מרחבי 3.6 מ׳). */
+const CLUSTER_JITTER_METERS = 3.6;
+/** סף חשיפת הסלע שמעליו אשכול נחשב "צפוף" ומקבל עד 4 סלעים נוספים במקום עד 3.
+ * ⚠️ ערך מימוש: מקביל ל-zoneBoost>0.4 בסימולטור השטח, מותאם ל-rockExposure הקיים כאן. */
+const CLUSTER_DENSE_EXPOSURE = 0.4;
+
 /** מספרי הסלעים בגזרה של 9 קמ״ר, לפני מכפיל הצפיפות של הפרופיל */
 export const SMALL_ROCK_COUNT = 1250;
 export const LARGE_ROCK_COUNT = 420;
@@ -183,6 +190,29 @@ function createRockMaterial(ctx: WorldContext) {
   return material;
 }
 
+function makeRockPlacement(
+  x: number,
+  z: number,
+  random: () => number,
+  group: { radius: number; base: number; spanX: number; spanY: number; spanZ: number },
+): RockPlacement {
+  const scaleY = 0.35 + random() * group.spanY;
+  return {
+    x,
+    z,
+    // הסלע שקוע בקרקע ולא מונח עליה: גוף שנוגע בדיוק במשיק נראה מודבק.
+    y: terrainHeight(x, z) - group.radius * scaleY * 0.3,
+    rotationX: random() * 0.7,
+    rotationY: random() * Math.PI,
+    rotationZ: random() * 0.7,
+    scaleX: group.base + random() * group.spanX,
+    scaleY,
+    scaleZ: group.base + random() * group.spanZ,
+    saturation: 0.06 + random() * 0.07,
+    lightness: 0.66 + random() * 0.22,
+  };
+}
+
 export function buildRocks(ctx: WorldContext) {
   const profile = currentTerrainProfile();
   const random = seededRandom(profile.seed ^ 8321);
@@ -229,22 +259,22 @@ export function buildRocks(ctx: WorldContext) {
       attempts += 1;
       const x = (random() - 0.5) * span;
       const z = (random() - 0.5) * span;
-      if (rockExposure(x, z) <= MIN_ROCK_EXPOSURE) continue;
-      const scaleY = 0.35 + random() * group.spanY;
-      placements.push({
-        x,
-        z,
-        // הסלע שקוע בקרקע ולא מונח עליה: גוף שנוגע בדיוק במשיק נראה מודבק.
-        y: terrainHeight(x, z) - group.radius * scaleY * 0.3,
-        rotationX: random() * 0.7,
-        rotationY: random() * Math.PI,
-        rotationZ: random() * 0.7,
-        scaleX: group.base + random() * group.spanX,
-        scaleY,
-        scaleZ: group.base + random() * group.spanZ,
-        saturation: 0.06 + random() * 0.07,
-        lightness: 0.66 + random() * 0.22,
-      });
+      const exposure = rockExposure(x, z);
+      if (exposure <= MIN_ROCK_EXPOSURE) continue;
+      placements.push(makeRockPlacement(x, z, random, group));
+      /*
+       * אשכול, לא בודד. כל עוגן שהתקבל מוליד 0–3 (או 0–4 באזור צפוף) סלעים
+       * נוספים בקרבתו, בלי לבחון אותם שוב מול הסף — בדיוק כמו בסימולטור השטח,
+       * שם זה מה שהופך סלעים בודדים למקבצי בליטות טבעיים. תקציב group.count
+       * נשמר: הלולאה הפנימית עוצרת ברגע שהוא מתמלא.
+       */
+      const dense = exposure > CLUSTER_DENSE_EXPOSURE;
+      const clusterExtra = Math.floor(random() * (dense ? 4 : 3));
+      for (let member = 0; member < clusterExtra && placements.length < group.count; member += 1) {
+        const jitterX = x + (random() - 0.5) * 2 * CLUSTER_JITTER_METERS;
+        const jitterZ = z + (random() - 0.5) * 2 * CLUSTER_JITTER_METERS;
+        placements.push(makeRockPlacement(jitterX, jitterZ, random, group));
+      }
     }
     buildChunkedInstances(ctx, {
       items: placements,
