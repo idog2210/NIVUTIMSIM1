@@ -158,3 +158,8 @@ export const PLAYER_COLLISION_RADIUS_METERS = 0.35;
 /** גובה מדרגה מרבי לטיפוס אוטומטי על סלע נמוך, במטרים. ⚠️ ערך מימוש, מיובא ישירות
  * מהקבוע המקביל בסימולטור השטח (ImprovedRocks.tsx: STEP_HEIGHT). */
 export const STEP_HEIGHT_METERS = 0.65;
+
+/** גובה פני המים מעל קרקעית האפיק, במטרים. ⚠️ ערך מימוש, מיובא ישירות מהקבוע
+ * המקביל בסימולטור השטח (waterChannel.ts: WATER_CLEARANCE). משותף בין הגיאומטריה
+ * החזותית (water.ts) לבין עומק ההיטבעות שמאט את ההליכה (Task 7). */
+export const WATER_CLEARANCE_METERS = 0.25;

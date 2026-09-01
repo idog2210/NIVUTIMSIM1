@@ -11,6 +11,7 @@ import { buildTerrainMesh } from './terrainMesh';
 import { buildTerrainSkirt } from './terrainSkirt';
 import { buildTrail } from './trail';
 import { buildVegetation } from './vegetation';
+import { buildWater } from './water';
 import { buildReviewOverlays } from './review';
 import { reviewModeEnabled } from '../reviewMode';
 
@@ -34,6 +35,7 @@ export function buildWorld(ctx: WorldContext) {
   buildVegetation(ctx);
   buildRocks(ctx);
   buildTrail(ctx);
+  buildWater(ctx);
   buildLandmarks(ctx);
   buildDrillCorridor(ctx);
   // מצב סקירה קיים רק בבנייה מקומית ורק כשהדגל הופעל במפורש.
