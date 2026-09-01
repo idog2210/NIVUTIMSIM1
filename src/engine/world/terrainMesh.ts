@@ -285,7 +285,12 @@ export function buildTerrainMesh(ctx: WorldContext) {
   const addChunk = (bounds: (typeof ordered)[number]) => {
     const mesh = new THREE.Mesh(createTerrainChunkGeometry(bounds), material);
     mesh.receiveShadow = true;
-    mesh.castShadow = false;
+    // הרכס מטיל צל על עצמו ועל השלוחה שמאחוריו — בדיוק כמו בסימולטור השטח, ובדיוק
+    // הרמז שההערה על SHADOW_CAMERA_HALF_SPAN בlighting.ts מכנה "רמז הזיהוי החזק
+    // ביותר לבליטות וגאיות". תקציב מפת הצל (±150 מ׳ סביב השחקן) כבר מוגבל
+    // לאריחים הקרובים בזכות ה-chunking, כך שזה אינו מחזיר את בעיית ה-mesh-יחיד
+    // שה-chunking נבנה כדי למנוע.
+    mesh.castShadow = true;
     // החומר משותף לכל האריחים ולכן נרשם פעם אחת בלבד, אחרי הלולאה.
     ctx.registry.add(mesh.geometry);
     ctx.scene.add(mesh);

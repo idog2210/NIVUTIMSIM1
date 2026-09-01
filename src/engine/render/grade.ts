@@ -36,6 +36,10 @@ export const CONTRAST_STRENGTH = 0.16;
 export const VIGNETTE_STRENGTH = 0.3;
 export const GRAIN_STRENGTH = 0.014;
 
+/** חשיפת טון־המיפוג — זהה בדיוק ל-renderer.toneMappingExposure הקודם, כדי שהמעבר
+ * לביצוע הטון־מיפוג כאן לא ישנה בהירות. */
+export const TONE_MAPPING_EXPOSURE = 1.02;
+
 export const GradeShader = {
   name: 'MitzpanGradeShader',
   uniforms: {
@@ -62,9 +66,45 @@ export const GradeShader = {
     uniform float uTime;
     varying vec2 vUv;
 
+    vec3 mzRRTAndODTFit( vec3 v ) {
+      vec3 a = v * ( v + 0.0245786 ) - 0.000090537;
+      vec3 b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081;
+      return a / b;
+    }
+
+    /*
+     * טון־מיפוג ACES — אותה נוסחה בדיוק שTHREE.ACESFilmicToneMapping מבצע ברנדרר,
+     * אבל כאן, מפורשות, לפני החיתוך ל-[0,1] ולא אחריו.
+     *
+     * קודם לכן ה-clamp הגולמי רץ ראשון על ה-half-float buffer וגילח כל ערך מעל 1.0
+     * (דיסקת השמש, הבלום) לפני שהעקומה הסרטית קיבלה סיכוי להתעגל בעדינות — בדיוק
+     * הטווח שה-HalfFloatType של ה-render target נבנה כדי לתפוס (ראו ההערה ב-
+     * RenderPipeline.ts על ה-aaTarget) הלך לאיבוד לפני שהגיע לכאן.
+     * renderer.toneMapping מושבת (NoToneMapping) בדיוק בגלל זה: הפעם היחידה
+     * שדחיסת ה-HDR קורית היא כאן, מפורשות, לפני ויניאטה/גרעין — בדיוק סדר הפעולות
+     * של Effects.tsx בסימולטור השטח (AO → Bloom → ToneMapping → Vignette → grain).
+     */
+    vec3 mzAcesFilmic( vec3 color ) {
+      const mat3 mzAcesInput = mat3(
+        vec3( 0.59719, 0.07600, 0.02840 ),
+        vec3( 0.35458, 0.90834, 0.13383 ),
+        vec3( 0.04823, 0.01566, 0.83777 )
+      );
+      const mat3 mzAcesOutput = mat3(
+        vec3(  1.60475, -0.10208, -0.00327 ),
+        vec3( -0.53108,  1.10813, -0.07276 ),
+        vec3( -0.07367, -0.00605,  1.07602 )
+      );
+      color *= ${TONE_MAPPING_EXPOSURE.toFixed(2)} / 0.6;
+      color = mzAcesInput * color;
+      color = mzRRTAndODTFit( color );
+      color = mzAcesOutput * color;
+      return clamp( color, 0.0, 1.0 );
+    }
+
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      vec3 color = clamp(texel.rgb, 0.0, 1.0);
+      vec3 color = mzAcesFilmic(texel.rgb);
       color = uLift + color * (uGain - uLift);
       color = pow(max(color, vec3(0.0)), 1.0 / uGamma);
 

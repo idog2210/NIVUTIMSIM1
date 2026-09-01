@@ -7,7 +7,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { GraphicsProfile, MissionConfig } from '../../types';
-import { BIOME_GRADE, GradeShader, applyGrade } from './grade';
+import { BIOME_GRADE, GradeShader, TONE_MAPPING_EXPOSURE, applyGrade } from './grade';
 
 /**
  * שרשרת הרינדור: renderer, פוסט־פרוססינג, שינוי גודל וחוסן ההקשר.
@@ -83,8 +83,6 @@ export class RenderPipeline {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.pixelRatioCap));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -92,12 +90,19 @@ export class RenderPipeline {
     this.canvas.addEventListener('webglcontextrestored', this.handleContextRestored);
 
     if (!options.usePostProcessing) {
-      // רקע התפריט מרונדר ישירות אל ה־framebuffer של הקנבס: אין composer, אין
-      // שני render targets בגודל מסך מלא ב־HalfFloat, ואין GTAO עם ה־depth/normal
-      // target שלו. ה־antialias של ה־renderer דווקא כן נכנס לפעולה במסלול הזה.
+      // רקע התפריט מרונדר ישירות אל ה־framebuffer של הקנבס: אין composer ואין
+      // GradeShader, ולכן כאן — ורק כאן — renderer.toneMapping הוא כן שלב
+      // הדחיסה מ-HDR ל-LDR בפועל.
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE;
       this.composer = null;
       return;
     }
+
+    // בנתיב ה-composer דחיסת ה-HDR קורית בתוך GradeShader עצמו, לפני ה-clamp
+    // הסגנוני (ראו grade.ts: mzAcesFilmic) ולא כאן — OutputPass למטה מבצע רק
+    // המרת מרחב צבע ל-sRGB.
+    this.renderer.toneMapping = THREE.NoToneMapping;
 
     // EffectComposer יוצר ברירת מחדל של render target ללא samples, ולכן ה־MSAA של
     // ה־framebuffer הראשי לעולם אינו בשימוש והתמונה מוצגת ללא AA.
