@@ -413,7 +413,7 @@ function buildAnchorRocks(ctx: WorldContext, material: THREE.Material, random: (
     },
   });
   registerColliders('rocks-anchor', chosen.map((rock) => {
-    const exposedHeight = 2.5 * rock.scaleY * 0.7;
+    const exposedHeight = 2.5 * rock.scaleY - 0.6;
     return {
       x: rock.x,
       z: rock.z,
