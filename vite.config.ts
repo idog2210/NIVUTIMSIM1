@@ -47,8 +47,8 @@ export default defineConfig({
   define: {
     __TERRAIN_BUILD_ID__: JSON.stringify(terrainBuildId()),
   },
-  server: { host: '127.0.0.1', port: 4173 },
-  preview: { host: '127.0.0.1', port: 4173 },
+  server: { host: 'localhost', port: 3000 },
+  preview: { host: 'localhost', port: 3000 },
   build: {
     rollupOptions: {
       output: {
